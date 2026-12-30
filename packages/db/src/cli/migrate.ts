@@ -1,0 +1,13 @@
+import { fileURLToPath } from 'node:url'
+import { migrate } from 'drizzle-orm/node-postgres/migrator'
+import { connect } from '../client.ts'
+import { syncMaterials } from '../materials.ts'
+
+const db = connect()
+try {
+  await migrate(db, { migrationsFolder: fileURLToPath(new URL('../../migrations', import.meta.url)) })
+  await syncMaterials(db)
+  console.log('Database is up to date.')
+} finally {
+  await db.$client.end()
+}

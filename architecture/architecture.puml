@@ -42,6 +42,7 @@ api ..> contracts
 api ..> db
 core ..> db
 core ..> composition : normalises\noriginal text
+db ..> composition : materials
 
 legend right
   Solid line: runtime communication
@@ -60,6 +61,7 @@ skinparam shadowing false
 entity brands {
   * id <<PK>>
   --
+  * slug <<unique>>
   * name
 }
 
@@ -73,6 +75,7 @@ entity products {
   category
   image_url
   raw_composition
+  * composition_warnings
   * last_seen_at
   --
   UNIQUE (brand_id, external_id)
@@ -82,7 +85,8 @@ entity product_parts {
   * id <<PK>>
   --
   * product_id <<FK>>
-  * type : main | lining | filling | trim | ...
+  * type : main | lining | filling | trim | other
+  label
 }
 
 entity part_materials {
@@ -99,26 +103,24 @@ entity part_materials {
 entity materials {
   * id <<PK>>
   --
-  * slug
-  * family : natural | synthetic | artificial | ...
-}
-
-entity material_aliases {
-  * locale <<PK>>
-  * alias <<PK>>
-  --
-  * material_id <<FK>>
+  * slug <<unique>>
+  * family : natural | artificial | synthetic | other
 }
 
 brands ||--o{ products
 products ||--o{ product_parts
 product_parts ||--o{ part_materials
 materials ||--o{ part_materials
-materials ||--o{ material_aliases
 
 note right of products
   raw_composition keeps the original text,
-  to reprocess without crawling again
+  to reprocess without crawling again.
+  Warnings mean the composition may be incomplete
+end note
+
+note bottom of materials
+  filled from the dictionary in
+  packages/composition, which holds the aliases
 end note
 
 note right of product_parts

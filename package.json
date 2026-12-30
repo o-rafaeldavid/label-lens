@@ -5,6 +5,8 @@
   "packageManager": "pnpm@12.31.0",
   "engines": { "node": ">=24" },
   "scripts": {
+    "db:generate": "corepack pnpm --filter @label-lens/db generate",
+    "db:migrate": "corepack pnpm --filter @label-lens/db migrate",
     "test": "corepack pnpm -r test",
     "typecheck": "corepack pnpm -r typecheck"
   }

@@ -30,4 +30,7 @@ Describe only what exists and has been verified; mark planned work as "To do". I
 - The parser never guesses: anything it does not recognise goes into `warnings`.
 - Always store the original composition text, so it can be reprocessed without crawling again.
 - "At least X%" applies to the `main` part; "without X" covers every part.
+- "Without X" must not match products whose `composition_warnings` leave the composition uncertain.
+- Material aliases live only in `packages/composition`; the database gets its materials from there.
+- Never edit a migration that has been committed; generate a new one with `corepack pnpm db:generate`.
 - The crawler respects `robots.txt` and keeps a low request rate.

@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: label_lens
+      POSTGRES_PASSWORD: label_lens
+      POSTGRES_DB: label_lens
+    ports:
+      # 5433 avoids clashing with a Postgres already installed on the machine.
+      - 127.0.0.1:5433:5432
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U label_lens]
+      interval: 2s
+      retries: 15
+
+volumes:
+  postgres-data:
