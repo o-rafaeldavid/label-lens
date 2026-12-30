@@ -1,0 +1,128 @@
+@startuml components
+title label-lens - Componentes
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "Utilizador" as user
+actor "Agendador / CLI" as scheduler
+
+cloud "Sites das marcas" as sites
+
+package "apps" {
+  component "web\n(React + Vite)" as web
+  component "api\n(Fastify, REST)" as api
+
+  package "crawler (Crawlee)" {
+    component "core\nfila, rate limit,\nretries, robots.txt" as core
+    component "brands/*\num adapter por marca\ndiscover() + parse()" as brands
+  }
+}
+
+package "packages" {
+  component "contracts\n(schemas Zod)" as contracts
+  component "composition\nparser e normalização\nde materiais" as composition
+  component "db\n(Drizzle: schema, migrations)" as db
+}
+
+database "Postgres" as pg
+
+' Fluxo em execução
+user --> web : filtra por material
+web --> api : HTTP / JSON
+scheduler --> core : crawl --brand X
+core --> brands : executa adapter
+core --> sites : HTTP\n(Playwright se necessário)
+api --> pg : só leitura
+core --> pg : escrita
+
+' Dependências de código
+web ..> contracts
+api ..> contracts
+api ..> db
+core ..> db
+core ..> composition : normaliza\ntexto original
+
+legend right
+  Linha contínua: comunicação em execução
+  Linha tracejada: dependência de código
+endlegend
+@enduml
+
+@startuml data-model
+title label-lens - Modelo de dados
+
+hide circle
+hide methods
+skinparam linetype ortho
+skinparam shadowing false
+
+entity brands {
+  * id <<PK>>
+  --
+  * name
+}
+
+entity products {
+  * id <<PK>>
+  --
+  * brand_id <<FK>>
+  * external_id
+  * name
+  * url
+  category
+  image_url
+  raw_composition
+  * last_seen_at
+  --
+  UNIQUE (brand_id, external_id)
+}
+
+entity product_parts {
+  * id <<PK>>
+  --
+  * product_id <<FK>>
+  * type : main | lining | filling | trim | ...
+}
+
+entity part_materials {
+  * id <<PK>>
+  --
+  * part_id <<FK>>
+  * material_id <<FK>>
+  * percentage
+  * is_recycled
+  --
+  UNIQUE (part_id, material_id, is_recycled)
+}
+
+entity materials {
+  * id <<PK>>
+  --
+  * slug
+  * family : natural | synthetic | artificial | ...
+}
+
+entity material_aliases {
+  * locale <<PK>>
+  * alias <<PK>>
+  --
+  * material_id <<FK>>
+}
+
+brands ||--o{ products
+products ||--o{ product_parts
+product_parts ||--o{ part_materials
+materials ||--o{ part_materials
+materials ||--o{ material_aliases
+
+note right of products
+  raw_composition guarda o texto original,
+  para reprocessar sem novo crawl
+end note
+
+note right of product_parts
+  "min. 80% algodão" aplica-se à parte main;
+  "sem poliéster" abrange todas as partes
+end note
+@enduml
