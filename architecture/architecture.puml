@@ -1,56 +1,56 @@
 @startuml components
-title label-lens - Componentes
+title label-lens - Components
 
 skinparam componentStyle rectangle
 skinparam shadowing false
 
-actor "Utilizador" as user
-actor "Agendador / CLI" as scheduler
+actor "User" as user
+actor "Scheduler / CLI" as scheduler
 
-cloud "Sites das marcas" as sites
+cloud "Brand websites" as sites
 
 package "apps" {
   component "web\n(React + Vite)" as web
   component "api\n(Fastify, REST)" as api
 
   package "crawler (Crawlee)" {
-    component "core\nfila, rate limit,\nretries, robots.txt" as core
-    component "brands/*\num adapter por marca\ndiscover() + parse()" as brands
+    component "core\nqueue, rate limit,\nretries, robots.txt" as core
+    component "brands/*\none adapter per brand\ndiscover() + parse()" as brands
   }
 }
 
 package "packages" {
-  component "contracts\n(schemas Zod)" as contracts
-  component "composition\nparser e normalização\nde materiais" as composition
+  component "contracts\n(Zod schemas)" as contracts
+  component "composition\nmaterial parser\nand normalisation" as composition
   component "db\n(Drizzle: schema, migrations)" as db
 }
 
 database "Postgres" as pg
 
-' Fluxo em execução
-user --> web : filtra por material
+' Runtime flow
+user --> web : filters by material
 web --> api : HTTP / JSON
 scheduler --> core : crawl --brand X
-core --> brands : executa adapter
-core --> sites : HTTP\n(Playwright se necessário)
-api --> pg : só leitura
-core --> pg : escrita
+core --> brands : runs adapter
+core --> sites : HTTP\n(Playwright if needed)
+api --> pg : read only
+core --> pg : writes
 
-' Dependências de código
+' Code dependencies
 web ..> contracts
 api ..> contracts
 api ..> db
 core ..> db
-core ..> composition : normaliza\ntexto original
+core ..> composition : normalises\noriginal text
 
 legend right
-  Linha contínua: comunicação em execução
-  Linha tracejada: dependência de código
+  Solid line: runtime communication
+  Dashed line: code dependency
 endlegend
 @enduml
 
 @startuml data-model
-title label-lens - Modelo de dados
+title label-lens - Data model
 
 hide circle
 hide methods
@@ -117,12 +117,12 @@ materials ||--o{ part_materials
 materials ||--o{ material_aliases
 
 note right of products
-  raw_composition guarda o texto original,
-  para reprocessar sem novo crawl
+  raw_composition keeps the original text,
+  to reprocess without crawling again
 end note
 
 note right of product_parts
-  "min. 80% algodão" aplica-se à parte main;
-  "sem poliéster" abrange todas as partes
+  "at least 80% cotton" applies to the main part;
+  "without polyester" covers every part
 end note
 @enduml
